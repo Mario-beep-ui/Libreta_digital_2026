@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Libreta Digital · Fluida y realista</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Courier+Prime&family=Dancing+Script&family=Indie+Flower&family=Inter:wght@300;400;500;600;700&family=Lora&family=Playfair+Display&family=Roboto+Mono&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cover-front: #B8C9E8;
+            --cover-back: #D4B8D9;
+            --page-bg: #FFFDF7;
+            --ink: #2c3e50;
+            --font-hand: 'Inter', sans-serif;
+            --font-weight: 500;
+            --font-size: 1rem;
+            --font-ui: 'Inter', system-ui, sans-serif;
+            --book-width: min(92vw, 700px);
+            --book-height: min(75vh, 520px);
+            --page-padding: clamp(18px, 4vw, 32px) clamp(20px, 5vw, 40px);
+            --toolbar-bg: rgba(20, 20, 30, 0.75);
+            --toolbar-blur: 20px;
+            --modal-bg: rgba(255, 255, 255, 0.92);
+            --modal-blur: 24px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a2e;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: var(--font-ui);
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            padding: 8px;
+        }
+
+        .top-bar {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1100;
+            pointer-events: none;
+        }
+        .page-badge {
+            background: var(--toolbar-bg);
+            backdrop-filter: blur(var(--toolbar-blur));
+            -webkit-backdrop-filter: blur(var(--toolbar-blur));
+            color: #fff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1rem;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.15);
+            pointer-events: auto;
+            transition: all 0.2s;
+        }
+        .search-btn {
+            background: var(--toolbar-bg);
+            backdrop-filter: blur(var(--toolbar-blur));
+            -webkit-backdrop-filter: blur(var(--toolbar-blur));
+            color: #fff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.15);
+            pointer-events: auto;
+            transition: all 0.2s;
+        }
+        .search-btn svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+        }
+        .search-btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .numpad-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        .numpad-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .numpad {
+            background: rgba(30, 30, 45, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 28px;
+            padding: 24px 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 280px;
+            align-items: center;
+        }
+        .numpad input {
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 1.4rem;
+            text-align: center;
+            border-radius: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            font-weight: 600;
+            letter-spacing: 2px;
+            outline: none;
+        }
+        .numpad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+        }
+        .numpad-grid button {
+            aspect-ratio: 1;
+            border-radius: 20px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            backdrop-filter: blur(4px);
+        }
+        .numpad-grid button:active {
+            background: #f4a261;
+            color: #1a1a2e;
+            transform: scale(0.9);
+        }
+        .numpad-actions {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+        .numpad-actions button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 20px;
+            border: none;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        .numpad-actions button.go-btn {
+            background: #f4a261;
+            color: #1a1a2e;
+        }
+
+        .book-container {
+            perspective: 1500px;
+            width: var(--book-width);
+            height: var(--book-height);
+            margin-bottom: 80px;
+            transition: width 0.2s, height 0.2s;
+        }
+
+        .book {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-radius: 8px 18px 18px 8px;
+            background: #3a2c24;
+        }
+
+        .page-left,
+        .page-right {
+            position: absolute;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            background: var(--page-bg);
+            overflow: hidden;
+            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.06);
+            border: 1px solid #d0c7b8;
+            transition: background 0.3s;
+        }
+
+        .page-left {
+            left: 0;
+            border-radius: 12px 0 0 12px;
+            border-right: 1px solid #bfb59e;
+            z-index: 1;
+        }
+
+        .page-right {
+            right: 0;
+            border-radius: 0 12px 12px 0;
+            border-left: 1px solid #bfb59e;
+            z-index: 2;
+        }
+
+        .page-content {
+            width: 100%;
+            height: 100%;
+            padding: var(--page-padding);
+            outline: none;
+            overflow-y: auto;
+            font-family: var(--font-hand);
+            color: var(--ink);
+            font-size: var(--font-size);
+            font-weight: var(--font-weight);
+            line-height: 1.8;
+            letter-spacing: 0.4px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            background-size: 100% 28px;
+            background-position: 0 14px;
+            position: relative;
+            transition: background 0.2s;
+        }
+        .page-content:focus {
+            outline: 2px solid #f4a261aa;
+            outline-offset: -3px;
+            border-radius: 4px;
+        }
+
+        .ruled {
+            background-image: repeating-linear-gradient(#fffdf7, #fffdf7 27px, #b7c9e2 28px);
+        }
+        .grid {
+            background-image: repeating-linear-gradient(#d9e2ef 0px, #d9e2ef 1px, transparent 1px, transparent 28px),
+                repeating-linear-gradient(90deg, #d9e2ef 0px, #d9e2ef 1px, transparent 1px, transparent 28px);
+        }
+        .calligraphy {
+            background-image: repeating-linear-gradient(-52deg, #e8f0fe30, #e8f0fe30 26px, #90b4d0 27px);
+        }
+        .blank {
+            background: #fffdf7;
+        }
+
+        .cover-page {
+            background: var(--cover-front) !important;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-ui);
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            font-weight: 600;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            letter-spacing: 2px;
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.15);
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+        .cover-page .page-content {
+            background: transparent !important;
+            color: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-ui);
+            font-weight: 600;
+            text-shadow: inherit;
+            cursor: text;
+        }
+
+        .flip-sheet {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 50%;
+            height: 100%;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            z-index: 10;
+            pointer-events: none;
+            will-change: transform;
+            opacity: 0;
+        }
+        .flip-sheet.active {
+            opacity: 1;
+        }
+        .flip-sheet.single {
+            left: 0;
+            width: 100%;
+        }
+        .flip-front,
+        .flip-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            overflow: hidden;
+        }
+        .flip-front {
+            background: var(--page-bg);
+            z-index: 2;
+            box-shadow: 2px 0 20px rgba(0, 0, 0, 0.25);
+            border-radius: 0 12px 12px 0;
+        }
+        .flip-back {
+            background: var(--page-bg);
+            transform: rotateY(180deg);
+            z-index: 1;
+            box-shadow: -2px 0 20px rgba(0, 0, 0, 0.2);
+            border-radius: 12px 0 0 12px;
+        }
+        .flip-sheet.single .flip-front,
+        .flip-sheet.single .flip-back {
+            border-radius: 12px;
+        }
+
+        .toolbar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 1000;
+            background: var(--toolbar-bg);
+            backdrop-filter: blur(var(--toolbar-blur));
+            -webkit-backdrop-filter: blur(var(--toolbar-blur));
+            padding: 8px 16px;
+            border-radius: 60px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.15);
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            color: #fff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            flex-shrink: 0;
+        }
+        .btn svg {
+            width: 22px;
+            height: 22px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .btn:active {
+            transform: scale(0.9);
+            background: rgba(255, 255, 255, 0.25);
+        }
+        .btn.active {
+            background: #f4a261;
+            color: #1e1e2f;
+            box-shadow: 0 0 18px #f4a261aa;
+        }
+        .btn.mic-active {
+            background: #e63946;
+            color: white;
+            animation: pulse-mic 1.2s infinite;
+        }
+
+        @keyframes pulse-mic {
+            0%,
+            100% {
+                box-shadow: 0 0 10px #e63946;
+            }
+            50% {
+                box-shadow: 0 0 30px #e63946, 0 0 60px #ff6b6b;
+            }
+        }
+
+        .page-indicator {
+            color: white;
+            font-weight: 500;
+            font-size: 0.9rem;
+            min-width: 70px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 6px 14px;
+            border-radius: 30px;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-container {
+            background: var(--modal-bg);
+            backdrop-filter: blur(var(--modal-blur));
+            -webkit-backdrop-filter: blur(var(--modal-blur));
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.08);
+            width: 380px;
+            max-width: 90vw;
+            padding: 28px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            color: #1a1a2e;
+            transform: scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1);
+        }
+        .modal-overlay.show .modal-container {
+            transform: scale(1);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            padding-bottom: 16px;
+        }
+        .modal-header h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #1a1a2e;
+            margin: 0;
+        }
+        .modal-header h2 svg {
+            width: 24px;
+            height: 24px;
+            stroke: #f4a261;
+            fill: none;
+            stroke-width: 2;
+        }
+        .close-modal {
+            background: rgba(0, 0, 0, 0.05);
+            border: none;
+            color: #555;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .close-modal svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+        }
+        .close-modal:hover {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .setting-row label {
+            font-size: 0.95rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #333;
+        }
+        .setting-row label svg {
+            width: 20px;
+            height: 20px;
+            stroke: #666;
+            fill: none;
+            stroke-width: 2;
+        }
+        .setting-row input[type="color"] {
+            width: 40px;
+            height: 36px;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            cursor: pointer;
+            background: transparent;
+        }
+        .setting-row select {
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: rgba(0, 0, 0, 0.04);
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #1a1a2e;
+            outline: none;
+            cursor: pointer;
+        }
+        .preset-colors {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .preset-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .preset-circle:hover {
+            transform: scale(1.15);
+            border-color: #f4a261;
+        }
+        .preset-circle.selected {
+            border: 3px solid #f4a261;
+            transform: scale(1.1);
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .btn-modal {
+            flex: 1;
+            padding: 12px;
+            border-radius: 16px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(0, 0, 0, 0.05);
+            color: #1a1a2e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-modal svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+        }
+        .btn-modal.primary {
+            background: #f4a261;
+            color: white;
+        }
+        .btn-modal:active {
+            transform: scale(0.96);
+            background: rgba(0, 0, 0, 0.1);
+        }
+        .btn-modal.primary:active {
+            background: #e08c4a;
+        }
+
+        @media (max-width: 768px) {
+            :root {
+                --book-width: 96vw;
+                --book-height: 75vh;
+                --page-padding: 22px 25px;
+            }
+            body {
+                padding: 4px;
+            }
+            .page-left {
+                display: none;
+            }
+            .page-right {
+                width: 100%;
+                left: 0;
+                border-radius: 12px;
+                border: 1px solid #d0c7b8;
+            }
+            .flip-sheet {
+                left: 0;
+                width: 100%;
+            }
+            .flip-front,
+            .flip-back {
+                border-radius: 12px;
+            }
+            .toolbar {
+                gap: 4px;
+                padding: 6px 12px;
+                bottom: 16px;
+            }
+            .btn {
+                width: 40px;
+                height: 40px;
+            }
+            .btn svg {
+                width: 20px;
+                height: 20px;
+            }
+            .page-indicator {
+                font-size: 0.8rem;
+                padding: 4px 10px;
+            }
+            .top-bar {
+                top: 8px;
+                left: 8px;
+                right: 8px;
+            }
+            .modal-overlay {
+                align-items: flex-end;
+            }
+            .modal-container {
+                width: 100%;
+                max-width: 100%;
+                border-radius: 24px 24px 0 0;
+                padding: 24px 20px 30px;
+                transform: translateY(20%);
+            }
+            .modal-overlay.show .modal-container {
+                transform: translateY(0);
+            }
+        }
+
+        .eraser-cursor {
+            position: fixed;
+            pointer-events: none;
+            z-index: 3000;
+            width: 52px;
+            height: 32px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 30"><rect x="5" y="5" width="40" height="20" rx="5" fill="%23f4a0b0" stroke="%23c45c6c" stroke-width="2.5"/><rect x="10" y="2" width="30" height="6" rx="3" fill="%23f4a0b0" stroke="%23c45c6c" stroke-width="2.5"/></svg>') no-repeat center;
+            background-size: contain;
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: opacity 0.2s;
+            filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.4));
+        }
+        .eraser-active .eraser-cursor {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="page-badge" id="pageBadge">1</div>
+        <button class="search-btn" id="searchBtn" title="Ir a página">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+    </div>
+
+    <div class="numpad-overlay" id="numpadOverlay">
+        <div class="numpad">
+            <input type="text" id="pageNumberInput" inputmode="numeric" pattern="[0-9]*" placeholder="Nº página" maxlength="4">
+            <div class="numpad-grid">
+                <button data-digit="1">1</button><button data-digit="2">2</button><button data-digit="3">3</button>
+                <button data-digit="4">4</button><button data-digit="5">5</button><button data-digit="6">6</button>
+                <button data-digit="7">7</button><button data-digit="8">8</button><button data-digit="9">9</button>
+                <button data-digit="C" style="color:#f4a261;">⌫</button><button data-digit="0">0</button>
+                <button data-digit="OK" style="background:#f4a261; color:#1a1a2e;">✓</button>
+            </div>
+            <div class="numpad-actions">
+                <button id="cancelNumpad">Cancelar</button>
+                <button class="go-btn" id="goPageBtn">Ir</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2>
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    Ajustes
+                </h2>
+                <button class="close-modal" id="closeModalBtn">
+                    <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-row">
+                    <label>
+                        <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/></svg>
+                        Portada
+                    </label>
+                    <input type="color" id="frontCoverColor" value="#B8C9E8">
+                </div>
+                <div class="preset-colors" id="presetColorsFront">
+                    <span class="preset-circle" style="background:#B8C9E8" data-color="#B8C9E8" data-target="front"></span>
+                    <span class="preset-circle" style="background:#F9C7C7" data-color="#F9C7C7" data-target="front"></span>
+                    <span class="preset-circle" style="background:#D4B8D9" data-color="#D4B8D9" data-target="front"></span>
+                    <span class="preset-circle" style="background:#B8E0D2" data-color="#B8E0D2" data-target="front"></span>
+                    <span class="preset-circle" style="background:#F5E6CC" data-color="#F5E6CC" data-target="front"></span>
+                </div>
+                <div class="setting-row">
+                    <label>
+                        <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/></svg>
+                        Contraportada
+                    </label>
+                    <input type="color" id="backCoverColor" value="#D4B8D9">
+                </div>
+                <div class="preset-colors" id="presetColorsBack">
+                    <span class="preset-circle" style="background:#D4B8D9" data-color="#D4B8D9" data-target="back"></span>
+                    <span class="preset-circle" style="background:#B8C9E8" data-color="#B8C9E8" data-target="back"></span>
+                    <span class="preset-circle" style="background:#F9C7C7" data-color="#F9C7C7" data-target="back"></span>
+                    <span class="preset-circle" style="background:#B8E0D2" data-color="#B8E0D2" data-target="back"></span>
+                    <span class="preset-circle" style="background:#F5E6CC" data-color="#F5E6CC" data-target="back"></span>
+                </div>
+                <div class="setting-row">
+                    <label>
+                        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                        Estilo
+                    </label>
+                    <select id="pageStyleSelect">
+                        <option value="ruled" selected>Rayado</option>
+                        <option value="grid">Cuadrícula</option>
+                        <option value="calligraphy">Caligrafía</option>
+                        <option value="blank">Dibujo</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <label>
+                        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                        Fuente
+                    </label>
+                    <select id="fontFamilySelect">
+                        <option value="Inter" selected>Inter (Gemini)</option>
+                        <option value="Caveat">Caveat</option>
+                        <option value="Georgia">Georgia</option>
+                        <option value="Roboto Mono">Roboto Mono</option>
+                        <option value="Playfair Display">Playfair Display</option>
+                        <option value="Dancing Script">Dancing Script</option>
+                        <option value="Indie Flower">Indie Flower</option>
+                        <option value="Shadows Into Light">Shadows Into Light</option>
+                        <option value="Courier Prime">Courier Prime</option>
+                        <option value="Lora">Lora</option>
+                    </select>
+                </div>
+                <div class="setting-row">
+                    <label>
+                        <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="6" rx="2"/><rect x="6" y="13" width="12" height="7" rx="2"/></svg>
+                        Grosor
+                    </label>
+                    <select id="fontWeightSelect">
+                        <option value="300">Fino</option>
+                        <option value="500" selected>Normal</option>
+                        <option value="700">Grueso</option>
+                    </select>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn-modal" id="addSheetBtn">
+                        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Añadir hoja
+                    </button>
+                    <button class="btn-modal" id="removeSheetBtn">
+                        <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Quitar hoja
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="book-container">
+        <div class="book" id="book">
+            <div class="page-left" id="pageLeft"><div class="page-content ruled" contenteditable="true"></div></div>
+            <div class="page-right" id="pageRight"><div class="page-content ruled" contenteditable="true"></div></div>
+            <div class="flip-sheet" id="flipSheet">
+                <div class="flip-front"><div class="page-content"></div></div>
+                <div class="flip-back"><div class="page-content"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toolbar" id="toolbar">
+        <button class="btn" id="prevBtn" title="Página anterior">
+            <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span class="page-indicator" id="pageIndicator">1 / 1</span>
+        <button class="btn" id="nextBtn" title="Página siguiente">
+            <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="btn" id="eraserBtn" title="Borrador mágico">
+            <svg viewBox="0 0 24 24"><path d="M20 20H7L3 16c-1.1-1.1-1.1-2.9 0-4l9-9c1.1-1.1 2.9-1.1 4 0l4 4c1.1 1.1 1.1 2.9 0 4l-4 4"/></svg>
+        </button>
+        <button class="btn" id="micBtn" title="Dictado por voz">
+            <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+        </button>
+        <button class="btn" id="settingsBtn" title="Ajustes">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+    </div>
+
+    <div class="eraser-cursor" id="eraserCursor"></div>
+
+    <script>
+        (function() {
+            const STORAGE_KEY = 'modern_notebook_v2';
+            const DEFAULT_TOTAL_SHEETS = 100;
+
+            let state = {
+                settings: {
+                    coverFrontColor: '#B8C9E8',
+                    coverBackColor: '#D4B8D9',
+                    pageStyle: 'ruled',
+                    fontFamily: 'Inter',
+                    fontWeight: '500',
+                },
+                pages: [],
+                currentPage: 1,
+                totalSheets: DEFAULT_TOTAL_SHEETS,
+            };
+
+            function totalPages() { return state.totalSheets * 2 + 2; }
+
+            function isCover(index) { return index === 0 || index === totalPages() - 1; }
+
+            let isSinglePage = window.innerWidth <= 768;
+
+            const book = document.getElementById('book');
+            const pageLeft = document.getElementById('pageLeft');
+            const pageRight = document.getElementById('pageRight');
+            const pageLeftContent = pageLeft.querySelector('.page-content');
+            const pageRightContent = pageRight.querySelector('.page-content');
+            const flipSheet = document.getElementById('flipSheet');
+            const flipFrontContent = flipSheet.querySelector('.flip-front .page-content');
+            const flipBackContent = flipSheet.querySelector('.flip-back .page-content');
+            const pageIndicator = document.getElementById('pageIndicator');
+            const pageBadge = document.getElementById('pageBadge');
+            const eraserCursor = document.getElementById('eraserCursor');
+            const modalOverlay = document.getElementById('modalOverlay');
+            const frontCoverColorInput = document.getElementById('frontCoverColor');
+            const backCoverColorInput = document.getElementById('backCoverColor');
+            const pageStyleSelect = document.getElementById('pageStyleSelect');
+            const fontFamilySelect = document.getElementById('fontFamilySelect');
+            const fontWeightSelect = document.getElementById('fontWeightSelect');
+            const numpadOverlay = document.getElementById('numpadOverlay');
+            const pageNumberInput = document.getElementById('pageNumberInput');
+            const searchBtn = document.getElementById('searchBtn');
+
+            let isEraserActive = false;
+            let isMicActive = false;
+            let recognition = null;
+            let isAnimating = false;
+
+            function loadState() {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    try {
+                        const parsed = JSON.parse(stored);
+                        state = { ...state, ...parsed };
+                        if (state.pages.length !== totalPages()) {
+                            const newPages = [];
+                            for (let i = 0; i < totalPages(); i++) {
+                                newPages.push(state.pages[i] || (isCover(i) ? (i === 0 ? 'Nombra tu libreta' :
+                                    '') : ''));
+                            }
+                            state.pages = newPages;
+                        }
+                    } catch (e) { resetState(); }
+                } else {
+                    resetState();
+                }
+            }
+
+            function resetState() {
+                state.settings = { coverFrontColor: '#B8C9E8', coverBackColor: '#D4B8D9', pageStyle: 'ruled',
+                    fontFamily: 'Inter', fontWeight: '500' };
+                state.totalSheets = DEFAULT_TOTAL_SHEETS;
+                state.currentPage = 1;
+                state.pages = [];
+                for (let i = 0; i < totalPages(); i++) {
+                    if (i === 0) state.pages.push('Nombra tu libreta');
+                    else if (i === totalPages() - 1) state.pages.push('');
+                    else state.pages.push('');
+                }
+                saveState();
+            }
+
+            function saveState() {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            }
+
+            function getPageContent(index) {
+                return (index >= 0 && index < totalPages()) ? state.pages[index] || '' : '';
+            }
+
+            function getPageStyleClass(index) {
+                return isCover(index) ? 'blank' : state.settings.pageStyle;
+            }
+
+            function updatePageElement(el, pageIndex) {
+                const contentEl = el.querySelector('.page-content');
+                if (!contentEl) return;
+                contentEl.innerHTML = getPageContent(pageIndex);
+                contentEl.className = 'page-content ' + getPageStyleClass(pageIndex);
+                if (isCover(pageIndex)) {
+                    el.classList.add('cover-page');
+                    contentEl.contentEditable = pageIndex === 0 ? 'true' : 'false';
+                    el.style.background = pageIndex === 0 ? state.settings.coverFrontColor : state.settings
+                        .coverBackColor;
+                } else {
+                    el.classList.remove('cover-page');
+                    contentEl.contentEditable = 'true';
+                    el.style.background = '';
+                }
+            }
+
+            function renderBook() {
+                if (isSinglePage) {
+                    updatePageElement(pageRight, state.currentPage);
+                    pageLeft.style.display = 'none';
+                    pageRight.style.width = '100%';
+                    pageRight.style.left = '0';
+                    pageRight.style.borderRadius = '12px';
+                } else {
+                    pageLeft.style.display = '';
+                    pageRight.style.width = '50%';
+                    pageRight.style.left = '';
+                    pageRight.style.borderRadius = '';
+                    if (state.currentPage % 2 !== 0) state.currentPage = Math.max(0, state.currentPage - 1);
+                    updatePageElement(pageLeft, state.currentPage);
+                    updatePageElement(pageRight, state.currentPage + 1);
+                }
+                updateBadgeAndIndicator();
+                applySettingsToDOM();
+            }
+
+            function updateBadgeAndIndicator() {
+                if (isSinglePage) {
+                    const display = state.currentPage + 1;
+                    pageBadge.textContent = display;
+                    pageIndicator.textContent = `${display} / ${totalPages()}`;
+                } else {
+                    const rightDisplay = state.currentPage + 2;
+                    pageBadge.textContent = rightDisplay;
+                    pageIndicator.textContent = `${state.currentPage+1}-${rightDisplay} / ${totalPages()}`;
+                }
+            }
+
+            function applySettingsToDOM() {
+                document.documentElement.style.setProperty('--cover-front', state.settings.coverFrontColor);
+                document.documentElement.style.setProperty('--cover-back', state.settings.coverBackColor);
+                frontCoverColorInput.value = state.settings.coverFrontColor;
+                backCoverColorInput.value = state.settings.coverBackColor;
+                pageStyleSelect.value = state.settings.pageStyle;
+                fontFamilySelect.value = state.settings.fontFamily;
+                fontWeightSelect.value = state.settings.fontWeight;
+                updatePresetSelection();
+                document.documentElement.style.setProperty('--font-hand', state.settings.fontFamily + ', sans-serif');
+                document.documentElement.style.setProperty('--font-weight', state.settings.fontWeight);
+            }
+
+            function updatePresetSelection() {
+                document.querySelectorAll('#presetColorsFront .preset-circle').forEach(circle => {
+                    circle.classList.toggle('selected', circle.dataset.color === state.settings.coverFrontColor);
+                });
+                document.querySelectorAll('#presetColorsBack .preset-circle').forEach(circle => {
+                    circle.classList.toggle('selected', circle.dataset.color === state.settings.coverBackColor);
+                });
+            }
+
+            function setupFlipSheet(frontIndex, backIndex, single) {
+                flipFrontContent.innerHTML = getPageContent(frontIndex);
+                flipFrontContent.className = 'page-content ' + getPageStyleClass(frontIndex);
+                flipBackContent.innerHTML = getPageContent(backIndex);
+                flipBackContent.className = 'page-content ' + getPageStyleClass(backIndex);
+                if (single) {
+                    flipSheet.classList.add('single');
+                } else {
+                    flipSheet.classList.remove('single');
+                }
+                flipSheet.classList.add('active');
+                flipSheet.style.transform = 'rotateY(0deg) translateZ(0px)';
+                flipSheet.getBoundingClientRect();
+            }
+
+            function animateFlip(forward) {
+                return new Promise(resolve => {
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            const duration = 600;
+                            const easing = 'cubic-bezier(0.4, 0.0, 0.2, 1)';
+                            const keyframes = forward ? [
+                                { transform: 'rotateY(0deg) translateZ(0px)', offset: 0 },
+                                { transform: 'rotateY(-90deg) translateZ(-20px)', offset: 0.5 },
+                                { transform: 'rotateY(-180deg) translateZ(0px)', offset: 1 }
+                            ] : [
+                                { transform: 'rotateY(-180deg) translateZ(0px)', offset: 0 },
+                                { transform: 'rotateY(-90deg) translateZ(-20px)', offset: 0.5 },
+                                { transform: 'rotateY(0deg) translateZ(0px)', offset: 1 }
+                            ];
+
+                            const animation = flipSheet.animate(keyframes, {
+                                duration,
+                                easing,
+                                fill: 'forwards'
+                            });
+
+                            animation.onfinish = () => {
+                                flipSheet.style.transform = '';
+                                flipSheet.classList.remove('active');
+                                resolve();
+                            };
+                        });
+                    });
+                });
+            }
+
+            async function flipForward() {
+                if (isAnimating) return;
+                if (isSinglePage) {
+                    if (state.currentPage >= totalPages() - 1) return;
+                    isAnimating = true;
+                    const currentIdx = state.currentPage;
+                    const nextIdx = state.currentPage + 1;
+                    setupFlipSheet(currentIdx, nextIdx, true);
+                    pageRight.style.opacity = '0';
+                    await animateFlip(true);
+                    state.currentPage = nextIdx;
+                    updatePageElement(pageRight, state.currentPage);
+                    pageRight.style.opacity = '1';
+                } else {
+                    if (state.currentPage + 2 >= totalPages() - 1) return;
+                    isAnimating = true;
+                    const currRight = state.currentPage + 1;
+                    const currBack = state.currentPage + 2;
+                    const nextRight = state.currentPage + 3;
+                    updatePageElement(pageRight, nextRight);
+                    setupFlipSheet(currRight, currBack, false);
+                    await animateFlip(true);
+                    updatePageElement(pageLeft, currBack);
+                    state.currentPage += 2;
+                }
+                saveState();
+                isAnimating = false;
+                updateBadgeAndIndicator();
+            }
+
+            async function flipBackward() {
+                if (isAnimating) return;
+                if (isSinglePage) {
+                    if (state.currentPage <= 0) return;
+                    isAnimating = true;
+                    const currentIdx = state.currentPage;
+                    const prevIdx = state.currentPage - 1;
+                    setupFlipSheet(prevIdx, currentIdx, true);
+                    flipSheet.style.transform = 'rotateY(-180deg) translateZ(0px)';
+                    flipSheet.getBoundingClientRect();
+                    pageRight.style.opacity = '0';
+                    await animateFlip(false);
+                    state.currentPage = prevIdx;
+                    updatePageElement(pageRight, state.currentPage);
+                    pageRight.style.opacity = '1';
+                } else {
+                    if (state.currentPage <= 0) return;
+                    isAnimating = true;
+                    const currLeft = state.currentPage;
+                    const currRight = state.currentPage + 1;
+                    const prevLeft = state.currentPage - 2;
+                    const prevBack = state.currentPage - 1;
+                    updatePageElement(pageLeft, prevLeft);
+                    setupFlipSheet(prevBack, currRight, false);
+                    flipSheet.style.transform = 'rotateY(-180deg) translateZ(0px)';
+                    flipSheet.getBoundingClientRect();
+                    await animateFlip(false);
+                    updatePageElement(pageRight, prevBack);
+                    state.currentPage -= 2;
+                }
+                saveState();
+                isAnimating = false;
+                updateBadgeAndIndicator();
+            }
+
+            document.addEventListener('input', (e) => {
+                const ce = e.target.closest('.page-content');
+                if (!ce || ce.contentEditable !== 'true') return;
+                let idx = -1;
+                if (ce === pageLeftContent) idx = isSinglePage ? state.currentPage : state.currentPage;
+                else if (ce === pageRightContent) idx = isSinglePage ? state.currentPage : state.currentPage + 1;
+                if (idx >= 0 && idx < totalPages()) {
+                    state.pages[idx] = ce.innerHTML;
+                    saveState();
+                }
+            });
+
+            document.addEventListener('focusout', (e) => {
+                const ce = e.target.closest('.page-content');
+                if (!ce || ce.contentEditable !== 'true') return;
+                let idx = -1;
+                if (ce === pageLeftContent) idx = isSinglePage ? state.currentPage : state.currentPage;
+                else if (ce === pageRightContent) idx = isSinglePage ? state.currentPage : state.currentPage + 1;
+                if (idx >= 0 && idx < totalPages()) {
+                    state.pages[idx] = ce.innerHTML;
+                    saveState();
+                }
+            });
+
+            let eraserDown = false;
+
+            function setEraserActive(active) {
+                isEraserActive = active;
+                document.body.classList.toggle('eraser-active', active);
+                document.getElementById('eraserBtn').classList.toggle('active', active);
+                document.body.style.cursor = active ? 'none' : '';
+                if (!active) eraserDown = false;
+            }
+
+            document.addEventListener('pointermove', (e) => {
+                if (isEraserActive) {
+                    eraserCursor.style.left = e.clientX + 'px';
+                    eraserCursor.style.top = e.clientY + 'px';
+                    if (eraserDown) eraseAtPoint(e.clientX, e.clientY);
+                }
+            });
+            document.addEventListener('pointerdown', (e) => {
+                if (isEraserActive && e.target.closest('.page-content')) {
+                    eraserDown = true;
+                    eraseAtPoint(e.clientX, e.clientY);
+                }
+            });
+            document.addEventListener('pointerup', () => { eraserDown = false; });
+            document.addEventListener('pointerleave', () => { eraserDown = false; });
+
+            function eraseAtPoint(x, y) {
+                const el = document.elementFromPoint(x, y);
+                if (!el) return;
+                const ce = el.closest('.page-content');
+                if (!ce || ce.contentEditable !== 'true') return;
+                let range;
+                if (document.caretRangeFromPoint) {
+                    range = document.caretRangeFromPoint(x, y);
+                } else if (document.caretPositionFromPoint) {
+                    const pos = document.caretPositionFromPoint(x, y);
+                    if (pos) {
+                        range = document.createRange();
+                        range.setStart(pos.offsetNode, pos.offset);
+                        range.collapse(true);
+                    }
+                }
+                if (range && range.startContainer.nodeType === Node.TEXT_NODE) {
+                    const offset = range.startOffset;
+                    const textNode = range.startContainer;
+                    if (offset > 0) {
+                        textNode.deleteData(offset - 1, 1);
+                        ce.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                }
+            }
+
+            function initSpeech() {
+                const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SR) { alert('Navegador no compatible con dictado.'); return null; }
+                const rec = new SR();
+                rec.lang = 'es-ES';
+                rec.interimResults = true;
+                rec.continuous = true;
+                return rec;
+            }
+
+            function startDictation() {
+                if (!recognition) { recognition = initSpeech(); if (!recognition) return; }
+                recognition.onresult = (e) => {
+                    for (let i = e.resultIndex; i < e.results.length; i++) {
+                        if (e.results[i].isFinal) insertTextAtCursor(e.results[i][0].transcript + ' ');
+                    }
+                };
+                recognition.onerror = (e) => console.warn(e);
+                recognition.onend = () => { if (isMicActive) recognition.start(); };
+                recognition.start();
+                isMicActive = true;
+                document.getElementById('micBtn').classList.add('mic-active');
+            }
+
+            function stopDictation() {
+                if (recognition) recognition.stop();
+                isMicActive = false;
+                document.getElementById('micBtn').classList.remove('mic-active');
+            }
+
+            function insertTextAtCursor(text) {
+                const el = document.activeElement;
+                if (!el || !el.closest('.page-content') || el.contentEditable !== 'true') pageRightContent.focus();
+                const ce = document.activeElement.closest('.page-content');
+                if (!ce) return;
+                const sel = window.getSelection();
+                if (sel.rangeCount) {
+                    const range = sel.getRangeAt(0);
+                    range.deleteContents();
+                    range.insertNode(document.createTextNode(text));
+                    range.collapse(false);
+                    sel.removeAllRanges();
+                    sel.addRange(range);
+                }
+                ce.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+
+            function openSettings() {
+                modalOverlay.classList.add('show');
+                applySettingsToDOM();
+            }
+
+            function closeSettings() {
+                modalOverlay.classList.remove('show');
+                state.settings.coverFrontColor = frontCoverColorInput.value;
+                state.settings.coverBackColor = backCoverColorInput.value;
+                state.settings.pageStyle = pageStyleSelect.value;
+                state.settings.fontFamily = fontFamilySelect.value;
+                state.settings.fontWeight = fontWeightSelect.value;
+                saveState();
+                renderBook();
+            }
+
+            function addSheet() {
+                if (state.totalSheets >= 150) return alert('Máximo 150 hojas');
+                state.totalSheets++;
+                const insertIdx = state.pages.length - 1;
+                state.pages.splice(insertIdx, 0, '', '');
+                saveState();
+                renderBook();
+            }
+
+            function removeSheet() {
+                if (state.totalSheets <= 1) return alert('Mínimo 1 hoja');
+                const removeIdx = state.pages.length - 2;
+                state.pages.splice(removeIdx - 1, 2);
+                state.totalSheets--;
+                if (state.currentPage >= totalPages() - 1) state.currentPage = Math.max(0, totalPages() - 2);
+                saveState();
+                renderBook();
+            }
+
+            function openNumpad() {
+                numpadOverlay.classList.add('show');
+                pageNumberInput.value = '';
+                pageNumberInput.focus();
+            }
+
+            function closeNumpad() {
+                numpadOverlay.classList.remove('show');
+            }
+
+            function goToPageNumber() {
+                const raw = pageNumberInput.value.trim();
+                if (!raw) return;
+                let num = parseInt(raw, 10);
+                if (isNaN(num) || num < 1) num = 1;
+                if (num > totalPages()) num = totalPages();
+                if (isSinglePage) {
+                    state.currentPage = num - 1;
+                } else {
+                    let target = num - 1;
+                    if (target % 2 !== 0) target = Math.max(0, target - 1);
+                    state.currentPage = target;
+                }
+                renderBook();
+                saveState();
+                closeNumpad();
+            }
+
+            document.querySelectorAll('.numpad-grid button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const digit = btn.dataset.digit;
+                    if (digit === 'C') {
+                        pageNumberInput.value = pageNumberInput.value.slice(0, -1);
+                    } else if (digit === 'OK') {
+                        goToPageNumber();
+                    } else {
+                        pageNumberInput.value += digit;
+                        pageNumberInput.value = pageNumberInput.value.replace(/\D/g, '').slice(0, 4);
+                    }
+                });
+            });
+
+            document.getElementById('goPageBtn').addEventListener('click', goToPageNumber);
+            document.getElementById('cancelNumpad').addEventListener('click', closeNumpad);
+            numpadOverlay.addEventListener('click', (e) => { if (e.target === numpadOverlay) closeNumpad(); });
+            pageNumberInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') goToPageNumber();
+                if (!/[\d]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'ArrowLeft' && e.key !==
+                    'ArrowRight' && e.key !== 'Tab') {
+                    e.preventDefault();
+                }
+            });
+            pageNumberInput.addEventListener('input', () => {
+                pageNumberInput.value = pageNumberInput.value.replace(/\D/g, '').slice(0, 4);
+            });
+
+            document.getElementById('prevBtn').addEventListener('click', flipBackward);
+            document.getElementById('nextBtn').addEventListener('click', flipForward);
+            document.getElementById('settingsBtn').addEventListener('click', openSettings);
+            document.getElementById('closeModalBtn').addEventListener('click', closeSettings);
+            modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeSettings(); });
+            document.getElementById('addSheetBtn').addEventListener('click', addSheet);
+            document.getElementById('removeSheetBtn').addEventListener('click', removeSheet);
+            document.getElementById('eraserBtn').addEventListener('click', () => {
+                setEraserActive(!isEraserActive);
+                if (isMicActive) stopDictation();
+            });
+            document.getElementById('micBtn').addEventListener('click', () => {
+                if (isMicActive) stopDictation();
+                else { if (isEraserActive) setEraserActive(false);
+                    startDictation(); }
+            });
+            searchBtn.addEventListener('click', openNumpad);
+
+            document.addEventListener('keydown', (e) => {
+                if (document.activeElement === pageNumberInput) return;
+                if (e.key === 'ArrowRight') { e.preventDefault();
+                    flipForward(); } else if (e.key === 'ArrowLeft') { e.preventDefault();
+                    flipBackward(); }
+            });
+
+            document.querySelectorAll('.preset-circle').forEach(circle => {
+                circle.addEventListener('click', function() {
+                    const color = this.dataset.color;
+                    const target = this.dataset.target;
+                    if (target === 'front') {
+                        frontCoverColorInput.value = color;
+                        state.settings.coverFrontColor = color;
+                        document.documentElement.style.setProperty('--cover-front', color);
+                        if (pageLeft.classList.contains('cover-page')) pageLeft.style.background = color;
+                    } else {
+                        backCoverColorInput.value = color;
+                        state.settings.coverBackColor = color;
+                        document.documentElement.style.setProperty('--cover-back', color);
+                    }
+                    saveState();
+                    updatePresetSelection();
+                    renderBook();
+                });
+            });
+
+            frontCoverColorInput.addEventListener('input', () => {
+                const color = frontCoverColorInput.value;
+                state.settings.coverFrontColor = color;
+                document.documentElement.style.setProperty('--cover-front', color);
+                if (pageLeft.classList.contains('cover-page')) pageLeft.style.background = color;
+                saveState();
+                updatePresetSelection();
+            });
+            backCoverColorInput.addEventListener('input', () => {
+                const color = backCoverColorInput.value;
+                state.settings.coverBackColor = color;
+                document.documentElement.style.setProperty('--cover-back', color);
+                saveState();
+                updatePresetSelection();
+            });
+            pageStyleSelect.addEventListener('change', () => {
+                state.settings.pageStyle = pageStyleSelect.value;
+                saveState();
+                applySettingsToDOM();
+            });
+            fontFamilySelect.addEventListener('change', () => {
+                state.settings.fontFamily = fontFamilySelect.value;
+                saveState();
+                applySettingsToDOM();
+            });
+            fontWeightSelect.addEventListener('change', () => {
+                state.settings.fontWeight = fontWeightSelect.value;
+                saveState();
+                applySettingsToDOM();
+            });
+
+            window.addEventListener('resize', () => {
+                const newSingle = window.innerWidth <= 768;
+                if (newSingle !== isSinglePage) {
+                    isSinglePage = newSingle;
+                    renderBook();
+                }
+            });
+
+            loadState();
+            if (isSinglePage) {
+                if (state.currentPage < 0) state.currentPage = 0;
+                if (state.currentPage >= totalPages()) state.currentPage = totalPages() - 1;
+            } else {
+                if (state.currentPage % 2 !== 0) state.currentPage = Math.max(0, state.currentPage - 1);
+                if (state.currentPage + 1 >= totalPages()) state.currentPage = Math.max(0, totalPages() - 2);
+            }
+            renderBook();
+            console.log('📓 Libreta con grosor de letra y animación fluida lista (' + (isSinglePage ? 'móvil' :
+                'escritorio') + ')');
+        })();
+    </script>
+</body>
+</html>
